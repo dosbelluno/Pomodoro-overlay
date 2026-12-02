@@ -4,10 +4,28 @@ import SwiftUI
 final class FloatingPanel: NSPanel {
     override var canBecomeKey: Bool { true }
 
+    private var activeFieldEditor: NSTextView? {
+        guard let editor = firstResponder as? NSTextView, editor.isFieldEditor else { return nil }
+        return editor
+    }
+
+    override func sendEvent(_ event: NSEvent) {
+        if event.type == .leftMouseDown, let editor = activeFieldEditor,
+           !editor.visibleRect.contains(editor.convert(event.locationInWindow, from: nil)) {
+            makeFirstResponder(nil)
+        }
+        super.sendEvent(event)
+    }
+
+    override func resignKey() {
+        if activeFieldEditor != nil { makeFirstResponder(nil) }
+        super.resignKey()
+    }
+
     // The accessory app has no Edit menu to route the field editor’s shortcuts.
     override func performKeyEquivalent(with event: NSEvent) -> Bool {
         if event.modifierFlags.intersection(.deviceIndependentFlagsMask) == .command,
-           let editor = firstResponder as? NSTextView, editor.isFieldEditor {
+           let editor = activeFieldEditor {
             switch event.charactersIgnoringModifiers {
             case "a": editor.selectAll(nil)
             case "c": editor.copy(nil)
