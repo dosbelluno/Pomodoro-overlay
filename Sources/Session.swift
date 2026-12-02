@@ -10,6 +10,24 @@ struct CyclePlan: Codable, Equatable {
     }
 }
 
+struct CyclePlanDraft {
+    var focus: String
+    var rest: String
+    var cycles: String
+
+    init(_ plan: CyclePlan) {
+        focus = String(plan.focus)
+        rest = String(plan.rest)
+        cycles = String(plan.cycles)
+    }
+
+    var plan: CyclePlan? {
+        guard let focus = Int(focus), let rest = Int(rest), let cycles = Int(cycles) else { return nil }
+        let result = CyclePlan(focus: focus, rest: rest, cycles: cycles)
+        return result.isValid ? result : nil
+    }
+}
+
 enum Phase: String, Codable { case focus, rest, complete }
 
 struct Session: Codable {

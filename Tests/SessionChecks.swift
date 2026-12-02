@@ -32,6 +32,15 @@ struct SessionChecks {
         longSleep.advance(to: at(86400))
         assert(longSleep.phase == .complete && longSleep.cycle == 4)
         assert(!CyclePlan(focus: 0).isValid && !CyclePlan(rest: 61).isValid && !CyclePlan(cycles: 25).isValid)
+        var draft = CyclePlanDraft(CyclePlan())
+        draft.focus = "105"
+        draft.rest = "12"
+        draft.cycles = "8"
+        assert(draft.plan == CyclePlan(focus: 105, rest: 12, cycles: 8))
+        for invalid in ["", "0", "181", "1.5", "abc", String(repeating: "9", count: 30)] {
+            draft.focus = invalid
+            assert(draft.plan == nil)
+        }
         checkDailyQuotes()
         try checkHistory()
         try checkChimes()

@@ -77,7 +77,8 @@ private struct PrimaryButton: View {
 
 struct PanelView: View {
     @ObservedObject var model: TimerModel
-    @State private var draft = CyclePlan()
+    @State private var draft = CyclePlanDraft(CyclePlan())
+    @FocusState private var selectedField: String?
     @State private var showingHistory = false
 
     private var accent: Color { model.session.phase == .focus ? orange : green }
@@ -123,7 +124,7 @@ struct PanelView: View {
             } else if !model.editing {
                 IconButton(icon: "calendar", label: "Monthly streak") { showingHistory = true }
                 IconButton(icon: "slider.horizontal.3", label: "Cycle settings") {
-                    draft = model.session.plan
+                    draft = CyclePlanDraft(model.session.plan)
                     model.editing = true
                 }
                 IconButton(icon: "rectangle.compress.vertical", label: "Compact view", perform: model.changeSize)
@@ -180,29 +181,43 @@ struct PanelView: View {
             valueRow("Focus", unit: "min", value: $draft.focus, range: 1...180)
             valueRow("Break", unit: "min", value: $draft.rest, range: 1...60)
             valueRow("Cycles", unit: "", value: $draft.cycles, range: 1...24)
-            Text("A break follows each focus period except the last.")
+            Text(draft.plan == nil ? "Enter whole numbers: focus 1–180, break 1–60, cycles 1–24." : "A break follows each focus period except the last.")
                 .font(.system(size: 11)).foregroundStyle(muted).padding(.top, 10)
             Spacer()
-            PrimaryButton(label: model.session.hasStarted ? "Save & reset session" : "Save settings", icon: "checkmark") {
-                model.reset(draft)
-                model.editing = false
-            }
+            PrimaryButton(label: model.session.hasStarted ? "Save & reset session" : "Save settings", icon: "checkmark", perform: saveSettings)
+                .disabled(draft.plan == nil).opacity(draft.plan == nil ? 0.5 : 1)
             Button("Cancel") { model.editing = false }.buttonStyle(.plain)
                 .font(.system(size: 12)).frame(maxWidth: .infinity).padding(.top, 9)
                 .keyboardShortcut(.cancelAction)
         }.padding(.horizontal, 18).padding(.bottom, 14)
+            .onAppear { selectedField = "Focus" }
+            .onSubmit(saveSettings)
     }
 
-    private func valueRow(_ title: String, unit: String, value: Binding<Int>, range: ClosedRange<Int>) -> some View {
-        HStack(spacing: 6) {
+    private func saveSettings() {
+        guard let plan = draft.plan else { return }
+        model.reset(plan)
+        model.editing = false
+    }
+
+    private func valueRow(_ title: String, unit: String, value: Binding<String>, range: ClosedRange<Int>) -> some View {
+        let number = Int(value.wrappedValue)
+        let valid = number.map(range.contains) ?? false
+        return HStack(spacing: 6) {
             Text(title).font(.system(size: 14, weight: .semibold))
             Spacer()
-            IconButton(icon: "minus", label: "Decrease \(title)") { value.wrappedValue -= 1 }
-                .disabled(value.wrappedValue <= range.lowerBound)
-            Text("\(value.wrappedValue)\(unit.isEmpty ? "" : " " + unit)").monospacedDigit()
-                .font(.system(size: 13, weight: .medium)).frame(width: 57)
-            IconButton(icon: "plus", label: "Increase \(title)") { value.wrappedValue += 1 }
-                .disabled(value.wrappedValue >= range.upperBound)
+            IconButton(icon: "minus", label: "Decrease \(title)") {
+                if let number, valid { value.wrappedValue = String(number - 1) }
+            }.disabled(!valid || number == range.lowerBound)
+            TextField(title, text: value)
+                .focused($selectedField, equals: title)
+                .textFieldStyle(.roundedBorder).multilineTextAlignment(.center)
+                .font(.system(size: 13, weight: .medium)).monospacedDigit().frame(width: 46)
+                .accessibilityLabel(unit.isEmpty ? title : "\(title) minutes")
+            Text(unit).font(.caption).foregroundStyle(muted).frame(width: 21)
+            IconButton(icon: "plus", label: "Increase \(title)") {
+                if let number, valid { value.wrappedValue = String(number + 1) }
+            }.disabled(!valid || number == range.upperBound)
         }.frame(height: 43).overlay(alignment: .bottom) { Rectangle().fill(rule).frame(height: 1) }
     }
 }

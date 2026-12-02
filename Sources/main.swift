@@ -3,6 +3,22 @@ import SwiftUI
 
 final class FloatingPanel: NSPanel {
     override var canBecomeKey: Bool { true }
+
+    // The accessory app has no Edit menu to route the field editor’s shortcuts.
+    override func performKeyEquivalent(with event: NSEvent) -> Bool {
+        if event.modifierFlags.intersection(.deviceIndependentFlagsMask) == .command,
+           let editor = firstResponder as? NSTextView, editor.isFieldEditor {
+            switch event.charactersIgnoringModifiers {
+            case "a": editor.selectAll(nil)
+            case "c": editor.copy(nil)
+            case "v": editor.paste(nil)
+            case "x": editor.cut(nil)
+            default: return super.performKeyEquivalent(with: event)
+            }
+            return true
+        }
+        return super.performKeyEquivalent(with: event)
+    }
 }
 
 struct DragArea: NSViewRepresentable {
