@@ -78,7 +78,7 @@ private struct PrimaryButton: View {
 struct PanelView: View {
     @ObservedObject var model: TimerModel
     @State private var draft = CyclePlanDraft(CyclePlan())
-    @FocusState private var selectedField: String?
+    @State private var draftSound = SoundSettings()
     @State private var showingHistory = false
 
     private var accent: Color { model.session.phase == .focus ? orange : green }
@@ -125,6 +125,7 @@ struct PanelView: View {
                 IconButton(icon: "calendar", label: "Monthly streak") { showingHistory = true }
                 IconButton(icon: "slider.horizontal.3", label: "Cycle settings") {
                     draft = CyclePlanDraft(model.session.plan)
+                    draftSound = model.soundSettings
                     model.editing = true
                 }
                 IconButton(icon: "rectangle.compress.vertical", label: "Compact view", perform: model.changeSize)
@@ -177,26 +178,40 @@ struct PanelView: View {
     private var editor: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text("Cycle settings").font(.system(size: 23, weight: .bold, design: .rounded))
-                .padding(.top, 18).padding(.bottom, 9)
+                .padding(.top, 11).padding(.bottom, 4)
             valueRow("Focus", unit: "min", value: $draft.focus, range: 1...180)
             valueRow("Break", unit: "min", value: $draft.rest, range: 1...60)
             valueRow("Cycles", unit: "", value: $draft.cycles, range: 1...24)
+            HStack {
+                Text("Focus sound").font(.system(size: 14, weight: .semibold))
+                Spacer()
+                Picker("Focus sound", selection: $draftSound.sound) {
+                    ForEach(FocusSound.allCases, id: \.self) { sound in Text(sound.rawValue).tag(sound) }
+                }.labelsHidden().frame(width: 123)
+            }.frame(height: 34)
+            if draftSound.sound != .off {
+                HStack {
+                    Image(systemName: "speaker.fill")
+                    Slider(value: $draftSound.volume, in: 0...1).accessibilityLabel("Focus sound volume")
+                    Image(systemName: "speaker.wave.3.fill")
+                }.font(.caption).foregroundStyle(muted).frame(height: 22)
+            }
             Text(draft.plan == nil ? "Enter whole numbers: focus 1–180, break 1–60, cycles 1–24." : "A break follows each focus period except the last.")
-                .font(.system(size: 11)).foregroundStyle(muted).padding(.top, 10)
+                .font(.system(size: 11)).foregroundStyle(muted).padding(.top, 4)
             Spacer()
-            PrimaryButton(label: model.session.hasStarted ? "Save & reset session" : "Save settings", icon: "checkmark", perform: saveSettings)
+            PrimaryButton(label: model.session.hasStarted && draft.plan != model.session.plan ? "Save & reset session" : "Save settings", icon: "checkmark", perform: saveSettings)
                 .disabled(draft.plan == nil).opacity(draft.plan == nil ? 0.5 : 1)
             Button("Cancel") { model.editing = false }.buttonStyle(.plain)
                 .font(.system(size: 12)).frame(maxWidth: .infinity).padding(.top, 9)
                 .keyboardShortcut(.cancelAction)
-        }.padding(.horizontal, 18).padding(.bottom, 14)
-            .onAppear { selectedField = "Focus" }
+        }.padding(.horizontal, 18).padding(.bottom, 10)
             .onSubmit(saveSettings)
     }
 
     private func saveSettings() {
         guard let plan = draft.plan else { return }
-        model.reset(plan)
+        if plan != model.session.plan { model.reset(plan) }
+        model.setSoundSettings(draftSound)
         model.editing = false
     }
 
@@ -210,7 +225,6 @@ struct PanelView: View {
                 if let number, valid { value.wrappedValue = String(number - 1) }
             }.disabled(!valid || number == range.lowerBound)
             TextField(title, text: value)
-                .focused($selectedField, equals: title)
                 .textFieldStyle(.roundedBorder).multilineTextAlignment(.center)
                 .font(.system(size: 13, weight: .medium)).monospacedDigit().frame(width: 46)
                 .accessibilityLabel(unit.isEmpty ? title : "\(title) minutes")
@@ -218,6 +232,6 @@ struct PanelView: View {
             IconButton(icon: "plus", label: "Increase \(title)") {
                 if let number, valid { value.wrappedValue = String(number + 1) }
             }.disabled(!valid || number == range.upperBound)
-        }.frame(height: 43).overlay(alignment: .bottom) { Rectangle().fill(rule).frame(height: 1) }
+        }.frame(height: 34).overlay(alignment: .bottom) { Rectangle().fill(rule).frame(height: 1) }
     }
 }

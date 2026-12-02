@@ -8,7 +8,7 @@ bundle="$stage/$name.app"
 binary="$bundle/Contents/MacOS/PomodoroOverlay"
 mkdir -p "$bundle/Contents/MacOS" "$bundle/Contents/Resources" build
 cp Info.plist "$bundle/Contents/"
-cp Resources/Chime.wav Resources/AppIcon.icns Resources/DailyQuotes.json "$bundle/Contents/Resources/"
+cp Resources/*.wav Resources/AppIcon.icns Resources/DailyQuotes.json "$bundle/Contents/Resources/"
 architectures=(arm64 x86_64)
 for arch in "${architectures[@]}"; do
     swiftc -swift-version 6 -O -target "$arch-apple-macos13.0" \

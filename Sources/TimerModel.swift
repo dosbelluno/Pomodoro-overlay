@@ -9,6 +9,23 @@ final class TimerModel: ObservableObject {
     @Published private(set) var history = FocusHistory()
     @Published private(set) var session: Session
     @Published private(set) var now = Date()
+    @Published private(set) var soundSettings: SoundSettings
+    private let ambientPlayer = AmbientPlayer()
+
+    var activeSound: FocusSound {
+        running && session.phase == .focus ? soundSettings.sound : .off
+    }
+
+    private func updateAmbientSound() {
+        ambientPlayer.update(sound: activeSound, volume: soundSettings.volume)
+    }
+
+    func setSoundSettings(_ settings: SoundSettings) {
+        guard settings != soundSettings, (0...1).contains(settings.volume) else { return }
+        soundSettings = settings
+        defaults.set(try? JSONEncoder().encode(settings), forKey: "focusSound.v1")
+        updateAmbientSound()
+    }
     @Published var compact = false
     @Published var editing = false
     var resize: (() -> Void)?
@@ -17,6 +34,13 @@ final class TimerModel: ObservableObject {
     init(defaults: UserDefaults = .standard, playChime: @escaping @MainActor () -> Void = TimerModel.soundPhaseEnd) {
         self.defaults = defaults
         self.playChime = playChime
+        if let data = defaults.data(forKey: "focusSound.v1"),
+           let saved = try? JSONDecoder().decode(SoundSettings.self, from: data),
+           (0...1).contains(saved.volume) {
+            soundSettings = saved
+        } else {
+            soundSettings = SoundSettings()
+        }
         if let data = defaults.data(forKey: key),
            let saved = try? JSONDecoder().decode(SavedTimer.self, from: data),
            saved.session.plan.isValid {
@@ -30,6 +54,7 @@ final class TimerModel: ObservableObject {
             session = Session()
         }
         refresh(at: Date(), announce: false)
+        updateAmbientSound()
         timer = Timer.publish(every: 0.25, on: .main, in: .common).autoconnect()
             .sink { [weak self] _ in self?.refresh(at: Date()) }
     }
@@ -96,6 +121,7 @@ final class TimerModel: ObservableObject {
     }
 
     private func save() {
+        updateAmbientSound()
         if let data = try? JSONEncoder().encode(SavedTimer(session: session, history: history)) {
             defaults.set(data, forKey: key)
         }

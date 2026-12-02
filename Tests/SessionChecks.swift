@@ -62,16 +62,25 @@ struct SessionChecks {
         var sounds = 0
         let model = TimerModel(defaults: defaults) { sounds += 1 }
         model.refresh(at: start.addingTimeInterval(59))
-        assert(sounds == 0)
+        assert(sounds == 0 && model.activeSound == .off)
+        let originalDeadline = model.session.deadline
+        model.setSoundSettings(SoundSettings(sound: .rain, volume: 0.25))
+        assert(model.activeSound == .rain && model.session.deadline == originalDeadline)
         for (index, phase) in [Phase.rest, .focus, .complete].enumerated() {
             let end = start.addingTimeInterval(Double(index + 1) * 60)
             model.refresh(at: end)
             model.refresh(at: end)
             assert(sounds == index + 1 && model.session.phase == phase)
+            assert(model.activeSound == (phase == .focus ? .rain : .off))
         }
         model.reset(session.plan)
+        assert(model.activeSound == .off)
         model.toggle()
+        assert(model.activeSound == .rain)
+        model.setSoundSettings(SoundSettings(sound: .white, volume: 0.35))
+        assert(model.activeSound == .white)
         model.toggle()
+        assert(model.activeSound == .off)
         assert(sounds == 3)
 
         session = Session(plan: session.plan)
@@ -79,6 +88,8 @@ struct SessionChecks {
         try storeSession()
         let restored = TimerModel(defaults: defaults) { sounds += 1 }
         assert(restored.session.phase == .complete && sounds == 3)
+        assert(restored.soundSettings == SoundSettings(sound: .white, volume: 0.35))
+        assert(restored.activeSound == .off)
     }
 
     static func checkDailyQuotes() {

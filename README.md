@@ -15,7 +15,8 @@ The download supports Apple Silicon and Intel Macs running macOS 13 or later. Th
 ## Use the overlay
 
 - Drag the title to move the timer. Use the compact-view button to collapse it, then drag the time display to move the compact timer.
-- Open **Cycle settings** to choose 1–180 focus minutes, 1–60 break minutes, and 1–24 cycles. Type a number directly, press Tab to move between fields, and press Return to save. The default is 25 minutes of focus, a 5-minute break, and 4 cycles. A short chime marks the end of each focus period and break, including the final focus period.
+- Open **Cycle settings** to choose 1–180 focus minutes, 1–60 break minutes, and 1–24 cycles. Type a number directly, press Tab to move between fields, and press Return to save. The default is 25 minutes of focus, a 5-minute break, and 4 cycles. A three-note, 3.6-second chime marks the end of each focus period and break, including the final focus period.
+- In **Cycle settings → Focus sound**, choose rain, white noise, a 220 Hz or 432 Hz tone, or Off. Set the background volume and save. The selected sound loops during focus and fades out when paused or on a break. Sound settings are saved on your Mac.
 - Pause and resume with the play button. The calendar can stay open while the timer runs.
 - Click the calendar to see your streak and browse previous months. Each finished focus period counts on the local date it ends. Tiles progress from apricot to peach, tangerine, and tomato coral at 1, 2, 3, and 4 or more completions. Hover over a day for its count.
 - The calendar shows one English quotation on patience, practice, or perseverance per local date. All 366 selections are bundled for offline reading, including one for February 29. The [collection](Resources/DailyQuotes.json) includes the source book and any anthology credit for each entry. The book numbers identify editions in the [Project Gutenberg catalog](https://www.gutenberg.org/ebooks/).
