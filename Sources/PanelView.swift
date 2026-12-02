@@ -196,7 +196,15 @@ struct PanelView: View {
                     Image(systemName: "speaker.wave.3.fill")
                 }.font(.caption).foregroundStyle(muted).frame(height: 22)
             }
-            Text(draft.plan == nil ? "Enter whole numbers: focus 1–180, break 1–60, cycles 1–24." : "A break follows each focus period except the last.")
+            Group {
+                if draft.plan == nil {
+                    Text("Enter whole numbers: focus 1–180, break 1–60, cycles 1–24.")
+                } else if draftSound.sound == .binaural {
+                    Text("Use stereo headphones for the 40 Hz beat.")
+                } else {
+                    Text("A break follows each focus period except the last.")
+                }
+            }
                 .font(.system(size: 11)).foregroundStyle(muted).padding(.top, 4)
             Spacer()
             PrimaryButton(label: model.session.hasStarted && draft.plan != model.session.plan ? "Save & reset session" : "Save settings", icon: "checkmark", perform: saveSettings)

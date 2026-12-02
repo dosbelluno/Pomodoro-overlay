@@ -4,6 +4,7 @@ enum FocusSound: String, CaseIterable, Codable {
     case off = "Off"
     case rain = "Rain"
     case white = "White noise"
+    case binaural = "40 Hz binaural"
     case lowTone = "220 Hz tone"
     case highTone = "432 Hz tone"
 
@@ -12,6 +13,7 @@ enum FocusSound: String, CaseIterable, Codable {
         case .off: nil
         case .rain: "Rain"
         case .white: "WhiteNoise"
+        case .binaural: "Binaural40"
         case .lowTone: "Tone220"
         case .highTone: "Tone432"
         }
