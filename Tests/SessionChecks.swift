@@ -34,7 +34,42 @@ struct SessionChecks {
         assert(!CyclePlan(focus: 0).isValid && !CyclePlan(rest: 61).isValid && !CyclePlan(cycles: 25).isValid)
         checkDailyQuotes()
         try checkHistory()
+        try checkChimes()
         print("Session, monthly streak, and daily quotation checks passed")
+    }
+
+    @MainActor
+    static func checkChimes() throws {
+        let suite = "PomodoroOverlayTests." + UUID().uuidString
+        let defaults = UserDefaults(suiteName: suite)!
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let start = Date()
+        var session = Session(plan: CyclePlan(focus: 1, rest: 1, cycles: 2))
+        session.toggle(at: start)
+        func storeSession() throws {
+            defaults.set(try JSONEncoder().encode(SavedTimer(session: session, history: FocusHistory())), forKey: "timer.v2")
+        }
+        try storeSession()
+        var sounds = 0
+        let model = TimerModel(defaults: defaults) { sounds += 1 }
+        model.refresh(at: start.addingTimeInterval(59))
+        assert(sounds == 0)
+        for (index, phase) in [Phase.rest, .focus, .complete].enumerated() {
+            let end = start.addingTimeInterval(Double(index + 1) * 60)
+            model.refresh(at: end)
+            model.refresh(at: end)
+            assert(sounds == index + 1 && model.session.phase == phase)
+        }
+        model.reset(session.plan)
+        model.toggle()
+        model.toggle()
+        assert(sounds == 3)
+
+        session = Session(plan: session.plan)
+        session.toggle(at: start.addingTimeInterval(-3600))
+        try storeSession()
+        let restored = TimerModel(defaults: defaults) { sounds += 1 }
+        assert(restored.session.phase == .complete && sounds == 3)
     }
 
     static func checkDailyQuotes() {

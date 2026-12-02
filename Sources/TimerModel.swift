@@ -4,6 +4,8 @@ import Combine
 @MainActor
 final class TimerModel: ObservableObject {
     private let key = "timer.v2"
+    private let defaults: UserDefaults
+    private let playChime: @MainActor () -> Void
     @Published private(set) var history = FocusHistory()
     @Published private(set) var session: Session
     @Published private(set) var now = Date()
@@ -12,22 +14,24 @@ final class TimerModel: ObservableObject {
     var resize: (() -> Void)?
     private var timer: AnyCancellable?
 
-    init() {
-        if let data = UserDefaults.standard.data(forKey: key),
+    init(defaults: UserDefaults = .standard, playChime: @escaping @MainActor () -> Void = TimerModel.soundPhaseEnd) {
+        self.defaults = defaults
+        self.playChime = playChime
+        if let data = defaults.data(forKey: key),
            let saved = try? JSONDecoder().decode(SavedTimer.self, from: data),
            saved.session.plan.isValid {
             session = saved.session
             history = saved.history
-        } else if let data = UserDefaults.standard.data(forKey: "session.v1"),
+        } else if let data = defaults.data(forKey: "session.v1"),
            let restored = try? JSONDecoder().decode(Session.self, from: data),
            restored.plan.isValid {
             session = restored
         } else {
             session = Session()
         }
-        refresh()
+        refresh(at: Date(), announce: false)
         timer = Timer.publish(every: 0.25, on: .main, in: .common).autoconnect()
-            .sink { [weak self] _ in self?.refresh() }
+            .sink { [weak self] _ in self?.refresh(at: Date()) }
     }
 
     var remaining: Int { Int(ceil(session.remaining(at: now))) }
@@ -46,14 +50,26 @@ final class TimerModel: ObservableObject {
         return session.hasStarted ? "Resume" : "Start focus"
     }
 
-    func refresh() {
-        let date = Date()
+    private static let chime = Bundle.main.url(forResource: "Chime", withExtension: "wav")
+        .flatMap { NSSound(contentsOf: $0, byReference: false) }
+
+    private static func soundPhaseEnd() {
+        if chime?.play() != true { NSSound.beep() }
+    }
+
+    private func advanceIfDue(at date: Date, announce: Bool = true) {
+        guard let deadline = session.deadline, date >= deadline else { return }
+        history.record(session.advance(to: date))
+        if announce { playChime() }
+    }
+
+    func refresh(at date: Date, announce: Bool = true) {
         guard let deadline = session.deadline else {
             if !FocusHistory.localCalendar.isDate(now, inSameDayAs: date) { now = date }
             return
         }
         if date >= deadline {
-            history.record(session.advance(to: date))
+            advanceIfDue(at: date, announce: announce)
             save()
         }
         now = date
@@ -61,14 +77,15 @@ final class TimerModel: ObservableObject {
 
     func toggle() {
         now = Date()
-        history.record(session.toggle(at: now))
+        advanceIfDue(at: now)
+        session.toggle(at: now)
         save()
     }
 
     func reset(_ plan: CyclePlan) {
         guard plan.isValid else { return }
         now = Date()
-        history.record(session.advance(to: now))
+        advanceIfDue(at: now)
         session = Session(plan: plan)
         save()
     }
@@ -80,7 +97,7 @@ final class TimerModel: ObservableObject {
 
     private func save() {
         if let data = try? JSONEncoder().encode(SavedTimer(session: session, history: history)) {
-            UserDefaults.standard.set(data, forKey: key)
+            defaults.set(data, forKey: key)
         }
     }
 }
