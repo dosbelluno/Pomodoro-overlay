@@ -36,7 +36,7 @@ struct HistoryView: View {
             }.padding(.top, 13)
                 .accessibilityLabel("Current streak: \(streak) days")
             Text(verbatim: "“\(quote.text)”")
-                .font(.system(size: 12, design: .serif)).foregroundStyle(muted)
+                .font(.system(size: 11)).foregroundStyle(muted)
                 .fixedSize(horizontal: false, vertical: true).padding(.top, 3)
             HStack(spacing: 3) {
                 Text(verbatim: "\(monthName) \(year)")
