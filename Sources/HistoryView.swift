@@ -17,6 +17,7 @@ struct HistoryView: View {
 
     var body: some View {
         let calendar = FocusHistory.localCalendar
+        let quote = DailyQuote.on(today, in: calendar)
         let thisMonth = calendar.dateInterval(of: .month, for: today)!.start
         let month = calendar.date(byAdding: .month, value: monthOffset, to: thisMonth)!
         let firstColumn = calendar.component(.weekday, from: month) - 1
@@ -28,14 +29,15 @@ struct HistoryView: View {
         let monthName = calendar.monthSymbols[calendar.component(.month, from: month) - 1]
         let year = calendar.component(.year, from: month)
 
-        VStack(alignment: .leading, spacing: 0) {
+        let content = VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 8) {
                 Image(systemName: "flame.fill").foregroundStyle(orange)
                 Text("\(streak)-day streak").font(.system(size: 22, weight: .bold, design: .rounded))
             }.padding(.top, 13)
                 .accessibilityLabel("Current streak: \(streak) days")
-            Text("From apricot to coral as you finish focus periods.")
-                .font(.system(size: 11)).foregroundStyle(muted).padding(.top, 2)
+            Text(verbatim: "“\(quote.text)”")
+                .font(.system(size: 12, design: .serif)).foregroundStyle(muted)
+                .fixedSize(horizontal: false, vertical: true).padding(.top, 3)
             HStack(spacing: 3) {
                 Text(verbatim: "\(monthName) \(year)")
                     .font(.system(size: 15, weight: .semibold))
@@ -85,5 +87,10 @@ struct HistoryView: View {
                 Text("More")
             }.font(.system(size: 10)).foregroundStyle(muted).padding(.vertical, 10)
         }.padding(.horizontal, 18)
+
+        ViewThatFits(in: .vertical) {
+            content
+            ScrollView(.vertical) { content }
+        }
     }
 }

@@ -18,6 +18,7 @@ The download supports Apple Silicon and Intel Macs running macOS 13 or later. Th
 - Open **Cycle settings** to choose 1–180 focus minutes, 1–60 break minutes, and 1–24 cycles. The default is 25 minutes of focus, a 5-minute break, and 4 cycles. The session ends after the final focus period.
 - Pause and resume with the play button. The calendar can stay open while the timer runs.
 - Click the calendar to see your streak and browse previous months. Each finished focus period counts on the local date it ends. Tiles progress from apricot to peach, tangerine, and tomato coral at 1, 2, 3, and 4 or more completions. Hover over a day for its count.
+- The calendar shows one English quotation on patience, practice, or perseverance per local date. All 366 selections are bundled for offline reading, including one for February 29. The [collection](Resources/DailyQuotes.json) includes the source book and any anthology credit for each entry. The book numbers identify editions in the [Project Gutenberg catalog](https://www.gutenberg.org/ebooks/).
 - Your session and history are saved on your Mac. A streak can continue across month and year boundaries.
 
 ## Build from source

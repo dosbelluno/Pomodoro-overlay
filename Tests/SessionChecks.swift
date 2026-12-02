@@ -32,8 +32,34 @@ struct SessionChecks {
         longSleep.advance(to: at(86400))
         assert(longSleep.phase == .complete && longSleep.cycle == 4)
         assert(!CyclePlan(focus: 0).isValid && !CyclePlan(rest: 61).isValid && !CyclePlan(cycles: 25).isValid)
+        checkDailyQuotes()
         try checkHistory()
-        print("Session and monthly streak checks passed")
+        print("Session, monthly streak, and daily quotation checks passed")
+    }
+
+    static func checkDailyQuotes() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Asia/Seoul")!
+        func date(_ year: Int, _ month: Int, _ day: Int) -> Date {
+            calendar.date(from: DateComponents(year: year, month: month, day: day))!
+        }
+        let entries = DailyQuote.collection
+        assert(entries.count == 366 && Set(entries.map(\.text)).count == 366)
+        assert(entries.allSatisfy { !$0.text.isEmpty })
+        for year in [2027, 2028] {
+            var day = date(year, 1, 1)
+            var seen: Set<String> = []
+            while day < date(year + 1, 1, 1) {
+                let quote = DailyQuote.on(day, in: calendar)
+                assert(seen.insert(quote.text).inserted)
+                let next = calendar.date(byAdding: .day, value: 1, to: day)!
+                assert(DailyQuote.on(next.addingTimeInterval(-1), in: calendar) == quote)
+                day = next
+            }
+            assert(seen.count == (year == 2028 ? 366 : 365))
+        }
+        assert(DailyQuote.on(date(2028, 2, 29), in: calendar) == entries[59])
+        assert(DailyQuote.on(date(2027, 3, 1), in: calendar) == DailyQuote.on(date(2028, 3, 1), in: calendar))
     }
 
     static func checkHistory() throws {
