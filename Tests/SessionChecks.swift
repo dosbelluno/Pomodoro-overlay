@@ -1,0 +1,83 @@
+import Foundation
+
+@main
+struct SessionChecks {
+    static func main() throws {
+        let start = Date(timeIntervalSince1970: 1000)
+        func at(_ seconds: TimeInterval) -> Date { start.addingTimeInterval(seconds) }
+        var session = Session(plan: CyclePlan(focus: 1, rest: 2, cycles: 3))
+        session.toggle(at: start)
+        session.toggle(at: at(8.25))
+        assert(session.deadline == nil && session.remaining(at: at(100)) == 51.75)
+        session.toggle(at: at(108.25))
+        session.advance(to: at(160))
+        assert(session.phase == .rest && session.cycle == 1 && session.remaining(at: at(160)) == 120)
+
+        let snapshot = try JSONEncoder().encode(session)
+        var restored = try JSONDecoder().decode(Session.self, from: snapshot)
+        restored.advance(to: at(465))
+        assert(restored.phase == .focus && restored.cycle == 3 && restored.remaining(at: at(465)) == 55)
+        restored.advance(to: at(520))
+        assert(restored.phase == .complete && restored.deadline == nil)
+        restored.toggle(at: at(600))
+        assert(restored.cycle == 1 && restored.phase == .focus && restored.remaining(at: at(600)) == 60)
+
+        var single = Session(plan: CyclePlan(focus: 3, rest: 1, cycles: 1))
+        single.toggle(at: start)
+        single.advance(to: at(180))
+        assert(single.phase == .complete && single.cycle == 1)
+
+        var longSleep = Session()
+        longSleep.toggle(at: start)
+        longSleep.advance(to: at(86400))
+        assert(longSleep.phase == .complete && longSleep.cycle == 4)
+        assert(!CyclePlan(focus: 0).isValid && !CyclePlan(rest: 61).isValid && !CyclePlan(cycles: 25).isValid)
+        try checkHistory()
+        print("Session and monthly streak checks passed")
+    }
+
+    static func checkHistory() throws {
+        var calendar = FocusHistory.localCalendar
+        calendar.timeZone = TimeZone(identifier: "Asia/Seoul")!
+        let start = calendar.date(from: DateComponents(year: 2026, month: 12, day: 31, hour: 23, minute: 58))!
+        var session = Session(plan: CyclePlan(focus: 1, rest: 1, cycles: 2))
+        assert(session.toggle(at: start).isEmpty)
+        let tomorrow = start.addingTimeInterval(180)
+        let completions = session.advance(to: tomorrow)
+        assert(completions == [start.addingTimeInterval(60), tomorrow])
+        assert(session.advance(to: tomorrow).isEmpty)
+        var history = FocusHistory()
+        history.record(completions, in: calendar)
+        history.record([tomorrow.addingTimeInterval(3600)], in: calendar)
+        assert(history.count(on: start, in: calendar) == 1)
+        assert(history.count(on: tomorrow, in: calendar) == 2)
+        assert(!history.isLowerBound(on: tomorrow, in: calendar))
+
+        let legacyData = Data(#"{"days":[20261231]}"#.utf8)
+        var migrated = try JSONDecoder().decode(FocusHistory.self, from: legacyData)
+        assert(migrated.count(on: start, in: calendar) == 1)
+        assert(migrated.isLowerBound(on: start, in: calendar))
+        migrated.record([start, tomorrow], in: calendar)
+        assert(migrated.count(on: start, in: calendar) == 2)
+        assert(migrated.count(on: tomorrow, in: calendar) == 1)
+        assert(migrated.streak(on: tomorrow, in: calendar) == 2)
+        let roundTrip = try JSONDecoder().decode(FocusHistory.self, from: JSONEncoder().encode(migrated))
+        assert(roundTrip == migrated)
+        assert(history.streak(on: start, in: calendar) == 1)
+        assert(history.streak(on: tomorrow, in: calendar) == 2)
+        let nextDay = calendar.date(byAdding: .day, value: 1, to: tomorrow)!
+        assert(history.streak(on: nextDay, in: calendar) == 2)
+        let missedDay = calendar.date(byAdding: .day, value: 1, to: nextDay)!
+        assert(history.streak(on: missedDay, in: calendar) == 0)
+        history.record([missedDay], in: calendar)
+        assert(history.streak(on: missedDay, in: calendar) == 1)
+        let saved = try JSONEncoder().encode(SavedTimer(session: session, history: history))
+        let restored = try JSONDecoder().decode(SavedTimer.self, from: saved)
+        assert(restored.history == history && restored.session.phase == .complete)
+
+        var atBoundary = Session(plan: CyclePlan(focus: 1, rest: 2, cycles: 2))
+        atBoundary.toggle(at: start)
+        assert(atBoundary.toggle(at: start.addingTimeInterval(60)) == [start.addingTimeInterval(60)])
+        assert(atBoundary.phase == .rest && atBoundary.deadline == nil)
+    }
+}

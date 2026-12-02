@@ -1,0 +1,33 @@
+# Pomodoro-overlay
+
+A small, always-on-top Pomodoro timer for macOS. Set your focus time, break time, and number of cycles, then fold the dial into a compact timer while you work.
+
+![Timer and monthly calendar with sample focus history](docs/preview.png)
+
+## Install
+
+1. Download the universal ZIP from the [latest release](https://github.com/dosbelluno/Pomodoro-overlay/releases/latest).
+2. Unzip it and move **Pomodoro-overlay.app** to **Applications**.
+3. Open the app and click **Start focus**.
+
+The download supports Apple Silicon and Intel Macs running macOS 13 or later. The app uses an ad hoc signature and has no Apple notarization. If macOS blocks the first launch, review the download source before choosing **Open Anyway** in **System Settings → Privacy & Security**.
+
+## Use the overlay
+
+- Drag the title to move the timer. Use the compact-view button to collapse it, then drag the time display to move the compact timer.
+- Open **Cycle settings** to choose 1–180 focus minutes, 1–60 break minutes, and 1–24 cycles. The default is 25 minutes of focus, a 5-minute break, and 4 cycles. The session ends after the final focus period.
+- Pause and resume with the play button. The calendar can stay open while the timer runs.
+- Click the calendar to see your streak and browse previous months. Each finished focus period counts on the local date it ends. Days get darker at 1, 2, 3, and 4 or more completions. Hover over a day for its count.
+- Your session and history are saved on your Mac. A streak can continue across month and year boundaries.
+
+## Build from source
+
+Use a Mac with the Swift 6 toolchain and the macOS SDK installed.
+
+```sh
+./scripts/test.sh
+./scripts/build.sh
+open build/Pomodoro-overlay.app
+```
+
+The build also writes a universal ZIP and its SHA-256 checksum to `build/`.
