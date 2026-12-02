@@ -6,12 +6,13 @@ struct HistoryView: View {
     @State private var monthOffset = 0
     private let columns = Array(repeating: GridItem(.flexible(), spacing: 0), count: 7)
 
+    private let dateInk = Color(.sRGB, red: 0x43 / 255.0, green: 0x2A / 255.0, blue: 0x20 / 255.0)
     private let intensityColors = [
-        Color(red: 0.91, green: 0.90, blue: 0.86),
-        Color(red: 0.98, green: 0.83, blue: 0.70),
-        Color(red: 0.94, green: 0.62, blue: 0.40),
-        Color(red: 0.74, green: 0.32, blue: 0.15),
-        Color(red: 0.49, green: 0.18, blue: 0.08)
+        Color(.sRGB, red: 0xE8 / 255.0, green: 0xE6 / 255.0, blue: 0xDF / 255.0),
+        Color(.sRGB, red: 0xFF / 255.0, green: 0xE3 / 255.0, blue: 0xCA / 255.0),
+        Color(.sRGB, red: 0xFF / 255.0, green: 0xC3 / 255.0, blue: 0x94 / 255.0),
+        Color(.sRGB, red: 0xFF / 255.0, green: 0xA5 / 255.0, blue: 0x5F / 255.0),
+        Color(.sRGB, red: 0xFF / 255.0, green: 0x79 / 255.0, blue: 0x5E / 255.0)
     ]
 
     var body: some View {
@@ -33,7 +34,7 @@ struct HistoryView: View {
                 Text("\(streak)-day streak").font(.system(size: 22, weight: .bold, design: .rounded))
             }.padding(.top, 13)
                 .accessibilityLabel("Current streak: \(streak) days")
-            Text("Darker days mean more completed focus periods.")
+            Text("From apricot to coral as you finish focus periods.")
                 .font(.system(size: 11)).foregroundStyle(muted).padding(.top, 2)
             HStack(spacing: 3) {
                 Text(verbatim: "\(monthName) \(year)")
@@ -60,10 +61,10 @@ struct HistoryView: View {
                     let day = calendar.component(.day, from: date)
                     Text(verbatim: String(day))
                         .font(.system(size: 12, weight: isToday || count > 0 ? .bold : .regular))
-                        .foregroundStyle(level >= 3 ? Color.white : .primary)
+                        .foregroundStyle(dateInk)
                         .frame(maxWidth: .infinity).frame(height: 23)
                         .background(tile.fill(date > today ? Color.clear : intensityColors[level]))
-                        .overlay { if isToday { tile.strokeBorder(level >= 3 ? paper : orange, lineWidth: 1.5).padding(1) } }
+                        .overlay { if isToday { tile.strokeBorder(dateInk, lineWidth: 1.5).padding(1) } }
                         .padding(.horizontal, 2)
                         .help(detail)
                         .accessibilityLabel("\(monthName) \(day), \(year)\(isToday ? ", today" : ""), \(detail)")

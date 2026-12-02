@@ -17,7 +17,7 @@ The download supports Apple Silicon and Intel Macs running macOS 13 or later. Th
 - Drag the title to move the timer. Use the compact-view button to collapse it, then drag the time display to move the compact timer.
 - Open **Cycle settings** to choose 1–180 focus minutes, 1–60 break minutes, and 1–24 cycles. The default is 25 minutes of focus, a 5-minute break, and 4 cycles. The session ends after the final focus period.
 - Pause and resume with the play button. The calendar can stay open while the timer runs.
-- Click the calendar to see your streak and browse previous months. Each finished focus period counts on the local date it ends. Days get darker at 1, 2, 3, and 4 or more completions. Hover over a day for its count.
+- Click the calendar to see your streak and browse previous months. Each finished focus period counts on the local date it ends. Tiles progress from apricot to peach, tangerine, and tomato coral at 1, 2, 3, and 4 or more completions. Hover over a day for its count.
 - Your session and history are saved on your Mac. A streak can continue across month and year boundaries.
 
 ## Build from source
