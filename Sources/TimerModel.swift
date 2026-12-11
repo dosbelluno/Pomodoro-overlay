@@ -107,6 +107,15 @@ final class TimerModel: ObservableObject {
         save()
     }
 
+    func skipBreak() {
+        guard session.phase == .rest else { return }
+        now = Date()
+        let cycle = session.cycle
+        advanceIfDue(at: now)
+        if session.cycle == cycle { session.skipBreak(at: now) }
+        save()
+    }
+
     func reset(_ plan: CyclePlan) {
         guard plan.isValid else { return }
         now = Date()

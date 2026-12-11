@@ -41,10 +41,41 @@ struct SessionChecks {
             draft.focus = invalid
             assert(draft.plan == nil)
         }
+        try checkCycleLimitAndSkip()
         checkDailyQuotes()
         try checkHistory()
         try checkChimes()
         print("Session, monthly streak, and daily quotation checks passed")
+    }
+
+    static func checkCycleLimitAndSkip() throws {
+        let old = Data(#"{"focus":1,"rest":1,"cycles":2}"#.utf8)
+        let plan = try JSONDecoder().decode(CyclePlan.self, from: old)
+        assert(plan.limitsCycles)
+        let start = Date(timeIntervalSince1970: 1000)
+        var finite = Session(plan: plan)
+        finite.toggle(at: start)
+        assert(finite.advance(to: start.addingTimeInterval(60)).count == 1)
+        let skip = start.addingTimeInterval(70)
+        finite.skipBreak(at: skip)
+        finite.skipBreak(at: skip.addingTimeInterval(1))
+        assert(finite.phase == .focus && finite.cycle == 2 && finite.deadline == skip.addingTimeInterval(60))
+        assert(finite.advance(to: skip.addingTimeInterval(60)).count == 1 && finite.phase == .complete)
+
+        var draft = CyclePlanDraft(plan)
+        draft.limitsCycles = false
+        draft.cycles = ""
+        var repeating = Session(plan: draft.plan!)
+        assert(repeating.plan.cycles == 2 && !repeating.plan.limitsCycles)
+        repeating.toggle(at: start)
+        assert(repeating.advance(to: start.addingTimeInterval(540)).count == 5)
+        assert(repeating.phase == .rest && repeating.cycle == 5)
+        repeating.toggle(at: start.addingTimeInterval(545))
+        assert(repeating.deadline == nil)
+        repeating.skipBreak(at: start.addingTimeInterval(600))
+        let restored = try JSONDecoder().decode(Session.self, from: JSONEncoder().encode(repeating))
+        assert(!restored.plan.limitsCycles && restored.cycle == 6 && restored.phase == .focus)
+        assert(restored.deadline == start.addingTimeInterval(660))
     }
 
     @MainActor

@@ -144,7 +144,7 @@ struct PanelView: View {
                         .font(.system(size: 10, weight: .bold, design: .monospaced)).foregroundStyle(accent)
                     Text(model.display).monospacedDigit().font(.system(size: 47, weight: .medium, design: .rounded))
                         .tracking(-2)
-                    Text("Cycle \(model.session.cycle) of \(model.session.plan.cycles)")
+                    Text(model.session.plan.limitsCycles ? "Cycle \(model.session.cycle) of \(model.session.plan.cycles)" : "Cycle \(model.session.cycle) · ∞")
                         .font(.system(size: 12, weight: .medium)).foregroundStyle(muted)
                 }
             }.frame(width: 207, height: 207)
@@ -155,15 +155,21 @@ struct PanelView: View {
                 IconButton(icon: "arrow.counterclockwise", label: "Reset session") { model.reset(model.session.plan) }
                     .frame(width: 41, height: 41).overlay { Circle().strokeBorder(rule).allowsHitTesting(false) }
             }
-            Text("\(model.session.plan.focus) min focus   ·   \(model.session.plan.rest) min break")
-                .font(.system(size: 11, weight: .medium)).foregroundStyle(muted).padding(.top, 12)
+            if model.session.phase == .rest {
+                Button(action: model.skipBreak) {
+                    Label("Skip break", systemImage: "forward.end.fill")
+                }.buttonStyle(.plain).font(.system(size: 12, weight: .semibold)).padding(.top, 10)
+            } else {
+                Text("\(model.session.plan.focus) min focus   ·   \(model.session.plan.rest) min break")
+                    .font(.system(size: 11, weight: .medium)).foregroundStyle(muted).padding(.top, 12)
+            }
         }.padding(.horizontal, 18).padding(.bottom, 15)
     }
 
     private var mini: some View {
-        HStack(spacing: 7) {
+        HStack(spacing: model.session.phase == .rest ? 2 : 7) {
             VStack(alignment: .leading, spacing: 1) {
-                Text("\(model.label.uppercased())  \(model.session.cycle)/\(model.session.plan.cycles)")
+                Text("\(model.label.uppercased())  \(model.session.cycle)/\(model.session.plan.limitsCycles ? String(model.session.plan.cycles) : "∞")")
                     .font(.system(size: 9, weight: .bold, design: .monospaced)).foregroundStyle(accent)
                 Text(model.display).monospacedDigit().font(.system(size: 23, weight: .semibold, design: .rounded))
             }
@@ -171,8 +177,11 @@ struct PanelView: View {
             Spacer(minLength: 2)
             IconButton(icon: model.running ? "pause.fill" : "play.fill", label: model.action, perform: model.toggle)
                 .keyboardShortcut(.space, modifiers: [])
+            if model.session.phase == .rest {
+                IconButton(icon: "forward.end.fill", label: "Skip break", perform: model.skipBreak)
+            }
             IconButton(icon: "arrow.up.left.and.arrow.down.right", label: "Expand timer", perform: model.changeSize)
-        }.padding(.horizontal, 13)
+        }.padding(.horizontal, model.session.phase == .rest ? 8 : 13)
     }
 
     private var editor: some View {
@@ -181,7 +190,7 @@ struct PanelView: View {
                 .padding(.top, 11).padding(.bottom, 4)
             valueRow("Focus", unit: "min", value: $draft.focus, range: 1...180)
             valueRow("Break", unit: "min", value: $draft.rest, range: 1...60)
-            valueRow("Cycles", unit: "", value: $draft.cycles, range: 1...24)
+            valueRow("Cycle limit", unit: "", value: $draft.cycles, range: 1...24, enabled: $draft.limitsCycles)
             HStack {
                 Text("Focus sound").font(.system(size: 14, weight: .semibold))
                 Spacer()
@@ -201,6 +210,8 @@ struct PanelView: View {
                     Text("Enter whole numbers: focus 1–180, break 1–60, cycles 1–24.")
                 } else if draftSound.sound == .binaural {
                     Text("Use stereo headphones for the 40 Hz beat.")
+                } else if !draft.limitsCycles {
+                    Text("Focus and breaks repeat until you stop.")
                 } else {
                     Text("A break follows each focus period except the last.")
                 }
@@ -223,23 +234,32 @@ struct PanelView: View {
         model.editing = false
     }
 
-    private func valueRow(_ title: String, unit: String, value: Binding<String>, range: ClosedRange<Int>) -> some View {
+    private func valueRow(_ title: String, unit: String, value: Binding<String>, range: ClosedRange<Int>, enabled: Binding<Bool>? = nil) -> some View {
         let number = Int(value.wrappedValue)
         let valid = number.map(range.contains) ?? false
         return HStack(spacing: 6) {
-            Text(title).font(.system(size: 14, weight: .semibold))
+            if let enabled {
+                Toggle(title, isOn: enabled).toggleStyle(.switch).controlSize(.mini)
+                    .font(.system(size: 14, weight: .semibold)).fixedSize()
+            } else {
+                Text(title).font(.system(size: 14, weight: .semibold))
+            }
             Spacer()
-            IconButton(icon: "minus", label: "Decrease \(title)") {
-                if let number, valid { value.wrappedValue = String(number - 1) }
-            }.disabled(!valid || number == range.lowerBound)
-            TextField(title, text: value)
-                .textFieldStyle(.roundedBorder).multilineTextAlignment(.center)
-                .font(.system(size: 13, weight: .medium)).monospacedDigit().frame(width: 46)
-                .accessibilityLabel(unit.isEmpty ? title : "\(title) minutes")
-            Text(unit).font(.caption).foregroundStyle(muted).frame(width: 21)
-            IconButton(icon: "plus", label: "Increase \(title)") {
-                if let number, valid { value.wrappedValue = String(number + 1) }
-            }.disabled(!valid || number == range.upperBound)
+            if enabled?.wrappedValue == false {
+                Text("Unlimited").font(.system(size: 13, weight: .medium)).foregroundStyle(muted)
+            } else {
+                IconButton(icon: "minus", label: "Decrease \(title)") {
+                    if let number, valid { value.wrappedValue = String(number - 1) }
+                }.disabled(!valid || number == range.lowerBound)
+                TextField(title, text: value)
+                    .textFieldStyle(.roundedBorder).multilineTextAlignment(.center)
+                    .font(.system(size: 13, weight: .medium)).monospacedDigit().frame(width: 46)
+                    .accessibilityLabel(unit.isEmpty ? title : "\(title) minutes")
+                Text(unit).font(.caption).foregroundStyle(muted).frame(width: 21)
+                IconButton(icon: "plus", label: "Increase \(title)") {
+                    if let number, valid { value.wrappedValue = String(number + 1) }
+                }.disabled(!valid || number == range.upperBound)
+            }
         }.frame(height: 34).overlay(alignment: .bottom) { Rectangle().fill(rule).frame(height: 1) }
     }
 }
